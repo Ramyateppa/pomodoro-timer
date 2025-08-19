@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Pomodoro Timer – HTML/CSS/JS</title>
+  <style>
+    :root{
+      --bg:#0f172a; --card:#111827; --text:#e5e7eb; --muted:#9ca3af;
+      --brand:#22c55e; --brand-2:#60a5fa; --danger:#ef4444; --ring:#22c55e55;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:radial-gradient(1200px 800px at 20% 0%, #0b1225 0%, #0f172a 40%, #0a0f1f 100%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Cantarell,Helvetica,Arial}
+    .wrap{max-width:920px;margin:40px auto;padding:0 16px}
+    h1{margin:0 0 12px;font-size:clamp(24px,4vw,36px);letter-spacing:.3px}
+    .sub{color:var(--muted);margin:0 0 18px}
+    .board{display:grid;grid-template-columns:1fr;gap:16px}
+    .card{background:linear-gradient(180deg,#0f172a 0%, #0c1427 100%);border:1px solid #1f2937;border-radius:18px;padding:18px;box-shadow:0 12px 30px rgba(0,0,0,.35)}
+    .mode-tabs{display:flex;gap:8px;flex-wrap:wrap}
+    .tab{padding:10px 14px;border-radius:12px;border:1px solid #1f2937;background:#0b1222;color:var(--muted);cursor:pointer}
+    .tab.active{background:linear-gradient(180deg,#12203a,#0d1b34);color:#d1fae5;border-color:#1f3a2a}
+    .timer{display:grid;place-items:center;padding:12px}
+    .svgbox{width:min(420px,90vw);aspect-ratio:1/1}
+    .nums{position:relative;display:grid;place-items:center;margin-top:-60%}
+    .time{font-variant-numeric:tabular-nums; font-size:clamp(32px,10vw,64px);line-height:1.1;letter-spacing:1px}
+    .label{color:var(--muted);font-size:14px;margin-top:6px}
+    .controls{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:12px}
+    button{cursor:pointer}
+    .btn{padding:12px 16px;border-radius:12px;border:1px solid #1f2937;background:#0b1222;color:#e5e7eb}
+    .btn:hover{box-shadow:0 0 0 3px #ffffff10 inset}
+    .btn.primary{background:linear-gradient(180deg,#16a34a,#15803d);border-color:#14532d}
+    .btn.warn{background:linear-gradient(180deg,#b91c1c,#991b1b);border-color:#7f1d1d}
+    .btn.ghost{background:#0b1222}
+    .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+    .row label{font-size:14px;color:var(--muted)}
+    .row input[type="number"]{width:90px;padding:8px 10px;border-radius:10px;border:1px solid #1f2937;background:#0b1222;color:#e5e7eb}
+    .row input[type="checkbox"]{transform:scale(1.1)}
+    .footer{color:var(--muted);text-align:center;margin-top:18px;font-size:12px}
+    .kbd{border:1px solid #1f2937;border-bottom-width:2px;padding:.1rem .35rem;border-radius:6px;background:#0b1222;color:#e5e7eb}
+    @media (min-width:860px){
+      .board{grid-template-columns:1.2fr .8fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>🍅 Pomodoro Timer</h1>
+    <p class="sub">Focus in intervals. <span class="kbd">Space</span> start/pause, <span class="kbd">R</span> reset, <span class="kbd">N</span> next.</p>
+
+    <div class="board">
+      <!-- Left: Timer -->
+      <section class="card">
+        <div class="mode-tabs" role="tablist" aria-label="Modes">
+          <button class="tab active" data-mode="work">Work</button>
+          <button class="tab" data-mode="short">Short Break</button>
+          <button class="tab" data-mode="long">Long Break</button>
+        </div>
+
+        <div class="timer">
+          <!-- SVG progress ring -->
+          <svg class="svgbox" viewBox="0 0 120 120" aria-hidden="true">
+            <defs>
+              <linearGradient id="grad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="#34d399"/>
+                <stop offset="100%" stop-color="#60a5fa"/>
+              </linearGradient>
+            </defs>
+            <circle cx="60" cy="60" r="52" fill="none" stroke="#1f2937" stroke-width="8"></circle>
+            <circle id="ring" cx="60" cy="60" r="52" fill="none" stroke="url(#grad)" stroke-linecap="round" stroke-width="8"
+                    stroke-dasharray="326.726" stroke-dashoffset="0"
+                    transform="rotate(-90 60 60)"></circle>
+            <circle cx="60" cy="60" r="44" fill="#0b1222" stroke="#0d1728" stroke-width="0"></circle>
+          </svg>
+
+          <div class="nums">
+            <div id="time" class="time" aria-live="polite">25:00</div>
+            <div id="cycle" class="label">Cycle 1 • Focus</div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button id="startPause" class="btn primary">Start</button>
+          <button id="reset" class="btn ghost">Reset</button>
+          <button id="skip" class="btn warn">Next</button>
+        </div>
+      </section>
+
+      <!-- Right: Settings / Stats -->
+      <aside class="card">
+        <h3 style="margin:0 0 10px">Settings</h3>
+        <div class="grid">
+          <div class="row">
+            <label for="workMin">Work (min)</label>
+            <input id="workMin" type="number" min="1" max="180" step="1" value="25">
+          </div>
+          <div class="row">
+            <label for="shortMin">Short Break (min)</label>
+            <input id="shortMin" type="number" min="1" max="60" step="1" value="5">
+          </div>
+          <div class="row">
+            <label for="longMin">Long Break (min)</label>
+            <input id="longMin" type="number" min="5" max="90" step="1" value="15">
+          </div>
+          <div class="row">
+            <label for="cycles">Cycles per Long Break</label>
+            <input id="cycles" type="number" min="2" max="12" step="1" value="4">
+          </div>
+          <div class="row">
+            <label for="autoStartBreaks">Auto-start breaks</label>
+            <input id="autoStartBreaks" type="checkbox" checked>
+          </div>
+          <div class="row">
+            <label for="autoStartWork">Auto-start work</label>
+            <input id="autoStartWork" type="checkbox">
+          </div>
+        </div>
+
+        <h3 style="margin:16px 0 8px">Notifications</h3>
+        <div class="row">
+          <label for="sound">Sound on finish</label>
+          <input id="sound" type="checkbox" checked>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <label for="desktopNotify">Desktop notifications</label>
+          <input id="desktopNotify" type="checkbox">
+        </div>
+
+        <h3 style="margin:16px 0 8px">Stats</h3>
+        <div class="row"><span>Completed Focus Sessions</span><strong id="statFocus">0</strong></div>
+        <div class="row"><span>Completed Breaks</span><strong id="statBreaks">0</strong></div>
+
+        <p class="footer" style="margin-top:16px">
+          Settings saved locally • Progress ring shows remaining time.
+        </p>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    // ------- State -------
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => [...document.querySelectorAll(sel)];
+
+    const ring = $('#ring');
+    const timeEl = $('#time');
+    const cycleEl = $('#cycle');
+    const startPauseBtn = $('#startPause');
+    const resetBtn = $('#reset');
+    const skipBtn = $('#skip');
+    const tabs = $$('.tab');
+
+    const inputWork = $('#workMin');
+    const inputShort = $('#shortMin');
+    const inputLong = $('#longMin');
+    const inputCycles = $('#cycles');
+    const chkAutoBreak = $('#autoStartBreaks');
+    const chkAutoWork  = $('#autoStartWork');
+    const chkSound = $('#sound');
+    const chkDesktop = $('#desktopNotify');
+    const statFocus = $('#statFocus');
+    const statBreaks = $('#statBreaks');
+
+    const CIRCUM = 2 * Math.PI * 52; // r=52 from SVG
+    ring.setAttribute('stroke-dasharray', CIRCUM.toFixed(3));
+
+    const DEFAULTS = {
+      work: 25, short: 5, long: 15, cycles: 4,
+      autoBreak: true, autoWork: false, sound: true, desktop: false
+    };
+
+    const persisted = JSON.parse(localStorage.getItem('pomo.settings') || 'null') || {};
+    function getSetting(k, d){ return (persisted[k] ?? DEFAULTS[k]); }
+
+    // load settings UI
+    inputWork.value = getSetting('work', 25);
+    inputShort.value = getSetting('short', 5);
+    inputLong.value = getSetting('long', 15);
+    inputCycles.value = getSetting('cycles', 4);
+    chkAutoBreak.checked = !!getSetting('autoBreak', true);
+    chkAutoWork.checked = !!getSetting('autoWork', false);
+    chkSound.checked = !!getSetting('sound', true);
+    chkDesktop.checked = !!getSetting('desktop', false);
+
+    let mode = 'work';         // 'work' | 'short' | 'long'
+    let cycle = 1;             // current work cycle within set
+    let timer = null;          // interval id
+    let remaining = minsToSec(inputWork.value);
+    let total = remaining;
+    let running = false;
+    let completedFocus = Number(localStorage.getItem('pomo.focusDone') || 0);
+    let completedBreaks = Number(localStorage.getItem('pomo.breaksDone') || 0);
+    updateStats();
+
+    // ------- Helpers -------
+    function minsToSec(m){ return Math.max(1, Math.round(Number(m))) * 60; }
+    function fmt(sec){
+      const m = Math.floor(sec/60).toString().padStart(2,'0');
+      const s = Math.floor(sec%60).toString().padStart(2,'0');
+      return `${m}:${s}`;
+    }
+    function setProgress(){
+      const ratio = Math.max(0, remaining) / total;
+      ring.setAttribute('stroke-dashoffset', (CIRCUM * (1 - ratio)).toFixed(3));
+      timeEl.textContent = fmt(remaining);
+      cycleEl.textContent = `Cycle ${cycle} • ${modeLabel(mode)}`;
+      document.title = `${fmt(remaining)} • ${modeLabel(mode)} `;
+    }
+    function modeLabel(m){
+      if(m==='work') return 'Focus';
+      if(m==='short') return 'Short Break';
+      return 'Long Break';
+    }
+    function saveSettings(){
+      const o = {
+        work: Number(inputWork.value),
+        short: Number(inputShort.value),
+        long: Number(inputLong.value),
+        cycles: Number(inputCycles.value),
+        autoBreak: chkAutoBreak.checked,
+        autoWork: chkAutoWork.checked,
+        sound: chkSound.checked,
+        desktop: chkDesktop.checked
+      };
+      localStorage.setItem('pomo.settings', JSON.stringify(o));
+    }
+    function updateStats(){
+      statFocus.textContent = completedFocus;
+      statBreaks.textContent = completedBreaks;
+      localStorage.setItem('pomo.focusDone', completedFocus);
+      localStorage.setItem('pomo.breaksDone', completedBreaks);
+    }
+    function beep(){
+      if(!chkSound.checked) return;
+      try{
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ctx.createOscillator();
+        const g = ctx.createGain();
+        o.type = 'sine'; o.frequency.value = 880;
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, ctx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.4, ctx.currentTime + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.25);
+        o.start(); o.stop(ctx.currentTime + 0.26);
+      }catch(e){}
+    }
+    function notify(title, body){
+      if(!chkDesktop.checked) return;
+      if(Notification?.permission === 'granted'){
+        new Notification(title, { body });
+      }else if(Notification && Notification.permission !== 'denied'){
+        Notification.requestPermission().then(p=>{
+          if(p==='granted') new Notification(title, { body });
+        });
+      }
+    }
+
+    // ------- Mode control -------
+    function setMode(next){
+      mode = next;
+      tabs.forEach(t=>t.classList.toggle('active', t.dataset.mode===mode));
+      if(mode==='work'){ total = remaining = minsToSec(inputWork.value); }
+      if(mode==='short'){ total = remaining = minsToSec(inputShort.value); }
+      if(mode==='long'){ total = remaining = minsToSec(inputLong.value); }
+      setProgress();
+    }
+
+    function nextMode(manual=false){
+      if(mode==='work'){
+        completedFocus++; updateStats();
+        const c = Number(inputCycles.value);
+        if(cycle % c === 0){
+          setMode('long');
+        }else{
+          setMode('short');
+        }
+        if(chkAutoBreak.checked || manual) start();
+        notify('Time for a break 🎉', 'Great job! Relax a bit.');
+      }else{
+        completedBreaks++; updateStats();
+        if(mode==='long') cycle = 0; // reset set
+        cycle++;
+        setMode('work');
+        if(chkAutoWork.checked || manual) start();
+        notify('Back to focus 💪', 'Let’s get productive!');
+      }
+      beep();
+    }
+
+    // ------- Timer control -------
+    function start(){
+      if(running) return;
+      running = true;
+      startPauseBtn.textContent = 'Pause';
+      clearInterval(timer);
+      let prev = performance.now();
+      timer = setInterval(()=>{
+        const now = performance.now();
+        // smoother countdown even when tab throttled
+        const delta = (now - prev)/1000; prev = now;
+        remaining -= delta;
+        if(remaining <= 0){
+          remaining = 0;
+          setProgress();
+          pause();
+          nextMode(true); // manual true to auto-start according to settings
+          return;
+        }
+        setProgress();
+      }, 250);
+    }
+    function pause(){
+      running = false;
+      startPauseBtn.textContent = 'Start';
+      clearInterval(timer);
+    }
+    function reset(){
+      pause();
+      if(mode==='work') remaining = total = minsToSec(inputWork.value);
+      if(mode==='short') remaining = total = minsToSec(inputShort.value);
+      if(mode==='long') remaining = total = minsToSec(inputLong.value);
+      setProgress();
+    }
+
+    // ------- Wire up -------
+    startPauseBtn.addEventListener('click', ()=> running ? pause() : start());
+    resetBtn.addEventListener('click', reset);
+    skipBtn.addEventListener('click', ()=> { pause(); nextMode(true); });
+
+    tabs.forEach(t=>t.addEventListener('click', ()=>{
+      pause();
+      setMode(t.dataset.mode);
+    }));
+
+    [inputWork,inputShort,inputLong,inputCycles,chkAutoBreak,chkAutoWork,chkSound,chkDesktop]
+      .forEach(el=> el.addEventListener('change', ()=>{
+        saveSettings();
+        if(!running) reset();
+      }));
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', (e)=>{
+      if (['INPUT','TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if(e.code==='Space'){ e.preventDefault(); running ? pause() : start(); }
+      if(e.key==='r' || e.key==='R'){ reset(); }
+      if(e.key==='n' || e.key==='N'){ pause(); nextMode(true); }
+      if(e.key==='1'){ pause(); setMode('work'); }
+      if(e.key==='2'){ pause(); setMode('short'); }
+      if(e.key==='3'){ pause(); setMode('long'); }
+    });
+
+    // Initial paint
+    setMode('work');
+    // Prompt for notification permission if toggled
+    if(chkDesktop.checked && 'Notification' in window && Notification.permission!=='granted'){
+      Notification.requestPermission();
+    }
+  </script>
+</body>
+</html>
